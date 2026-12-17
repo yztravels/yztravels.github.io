@@ -144,6 +144,24 @@
   /* Swipe still works, just without the scrollbar */
   .strip,#zoom{scrollbar-width:none}
   .strip::-webkit-scrollbar,#zoom::-webkit-scrollbar{display:none}
+  /* Depth: shaded sea, raised land, soft shadows under pins and names */
+  main{background:radial-gradient(circle at 45% 40%, #eaf7ff 0%, #b9dff5 55%, #8cc3e6 100%)}
+  #map-jp,#map-sg{background:transparent}
+  .depth{pointer-events:none}
+  .depth path{stroke:none}
+  .depth.edge path{fill:#4d7c55}
+  .depth.shadow path{fill:#12435f;opacity:.2}
+  .land path{fill:#b5dc9b;stroke:#f4fbef;stroke-width:1}
+  .land path.visited{fill:#ffb25c}
+  #map-jp circle.pin,#map-sg circle.pin{filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
+  :root[data-theme="dark"] main{background:radial-gradient(circle at 45% 40%, #1f3d55 0%, #12283a 55%, #0a1822 100%)}
+  :root[data-theme="dark"] .depth.edge path{fill:#16301f}
+  :root[data-theme="dark"] .depth.shadow path{fill:#000;opacity:.4}
+  :root[data-theme="dark"] .land path{fill:#3d6b4d;stroke:#8fbf9d}
+  :root[data-theme="dark"] .land path.visited{fill:#b06a2b}
+  /* Let the shaded sea behind the maps show in dark mode too */
+  :root[data-theme="dark"] #map-jp,:root[data-theme="dark"] #map-sg{background:transparent}
+  @media (min-width:700px){header h1{white-space:nowrap;line-height:1.1}}
 </style>
 </head>
 <body>
@@ -219,10 +237,10 @@ function locate(p){
   let point, shapes = "#map-jp > g.land:not([clip-path]) path";
   if(p.country === "sg"){
     point = draw(p.lng, p.lat, 103.60570070513403, 1.470774832084755, 0.4827823600293186, 0, 0, 1000, 1);
-    shapes = "#map-sg path";
+    shapes = "#map-sg > g.land path";
   } else if(p.lng > 134.45 && p.lng < 136.1 && p.lat > 34.35 && p.lat < 35.35){
     point = draw(p.lng, p.lat, 134.45, 35.35, 1.65, 10, 10, 600, K);
-    shapes = "#map-jp > g[clip-path] path";
+    shapes = "#map-jp > g.land[clip-path] path";
   } else if(p.lat < 27){
     point = draw(p.lng, p.lat, 126.6, 27, 1.9, 740, 680, 230, K);
   } else {
@@ -304,6 +322,20 @@ places.forEach(p => {
   check(0);
 });
 
+// Raised land: draw two offset copies of each land layer underneath it (shadow, then side edge)
+document.querySelectorAll("#map-jp > g.land, #map-sg > g.land").forEach(land => {
+  [["shadow", 9, 18], ["edge", 0, 7]].forEach(([name, dx, dy]) => {
+    const copy = land.cloneNode(true);
+    copy.setAttribute("class", "depth " + name + (land.classList.contains("kan") ? " kan" : " main"));
+    copy.querySelectorAll("path").forEach(p => p.removeAttribute("data-p"));
+    const lift = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    lift.setAttribute("transform", "translate(" + dx + " " + dy + ")");
+    lift.append(...copy.childNodes);
+    copy.append(lift);
+    land.before(copy);
+  });
+});
+
 // Japan: start with all regions, then zoom into the one tapped
 // Last prefecture number in each region, in order
 const regionEnds = [1,7,14,23,30,35,39,47];
@@ -315,6 +347,7 @@ function zoom(r){
   document.querySelectorAll("#map-jp .kan").forEach(e => e.style.display = kansai ? "" : "none");
   $("regions").style.display = all ? "" : "none";
   mainPaths[0].parentNode.style.display = kansai ? "none" : "";
+  document.querySelectorAll("#map-jp .depth.main").forEach(e => e.style.display = kansai ? "none" : "");
   document.querySelector('#map-jp rect[x="735"]').style.display = kansai ? "none" : "";
   $("pins").style.display = all || kansai ? "none" : "";
   $("all").hidden = all;
@@ -389,7 +422,16 @@ if(INSTAGRAM){ $("insta").href = INSTAGRAM; $("insta").hidden = false; }
 
 // Full-screen carousel, opened at the photo that was tapped
 let shown = 0;
+function loadFull(i){
+  // The tapped photo goes first, then the others
+  const imgs = [...$("strip").querySelectorAll("img")];
+  [i, i+1, i-1, ...imgs.keys()].forEach(n => {
+    const img = imgs[n];
+    if(img && !img.getAttribute("src")) img.src = img.dataset.src;
+  });
+}
 function openViewer(i){
+  loadFull(i);
   stopSlide();
   $("zoom").hidden = true;
   $("viewer").hidden = false;
@@ -412,6 +454,33 @@ $("theme").onclick = () => {
   setTheme(mode);
   try{ localStorage.setItem("theme", mode); }catch(e){}
 };
+// Size the title so it spans the sidebar exactly (computers and tablets)
+function fitTitle(){
+  const title = document.querySelector("header h1");
+  title.style.cssText = "";
+  if(!matchMedia("(min-width:700px)").matches) return;
+  title.style.whiteSpace = "nowrap";
+  title.style.width = "max-content";
+  const room = title.parentElement.clientWidth - 32;   // minus the sidebar padding
+  const size = parseFloat(getComputedStyle(title).fontSize);
+  title.style.fontSize = (size * room / title.getBoundingClientRect().width) + "px";
+}
+window.addEventListener("resize",fitTitle);
+fitTitle();
+document.fonts.ready.then(fitTitle);
+// Size the title so it spans the sidebar (the top bar on phones keeps its normal size)
+function fitTitle(){
+  const title = document.querySelector("header h1");
+  title.style.fontSize = "";
+  if(!matchMedia("(min-width:700px)").matches) return;
+  const range = document.createRange();
+  range.selectNodeContents(title);
+  const size = parseFloat(getComputedStyle(title).fontSize);
+  title.style.fontSize = (size * title.clientWidth / range.getBoundingClientRect().width * .99) + "px";
+}
+window.addEventListener("resize",fitTitle);
+fitTitle();
+document.fonts.ready.then(fitTitle);
 function measureBar(){
   document.documentElement.style.setProperty("--bar", document.querySelector("header").offsetHeight + "px");
 }
@@ -436,7 +505,7 @@ function show(){
     const fig = document.createElement("figure");
     fig.dataset.file = file;
     const img = document.createElement("img");
-    img.src = "photos/" + file;
+    img.dataset.src = "photos/" + file;
     img.alt = p.name + ", photo " + (i+1);
     img.onerror = () => {
       fig.remove();
@@ -465,6 +534,7 @@ function show(){
     };
     img.onerror = () => {
       b.remove();
+      $("strip").querySelector('[data-file="' + file + '"]')?.remove();
       if(!$("grid").children.length) $("grid").textContent = "No photos yet.";
     };
     b.append(img);
