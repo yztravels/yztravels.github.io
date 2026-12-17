@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YZ Travels</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="YZ Travels">
+<meta property="og:description" content="Places I’ve stood, and what I saw there.">
+<meta property="og:url" content="https://yztravels.github.io/">
+<meta property="og:image" content="https://yztravels.github.io/preview.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@600&display=swap">
 <style>
@@ -281,12 +289,17 @@ document.querySelectorAll("path.visited").forEach(e => e.classList.remove("visit
 places.forEach(p => {
   const parts = document.querySelectorAll('svg [data-id="' + p.id + '"]');
   parts.forEach(e => e.style.display = "none");
-  const check = i => {
+  // Ask only whether a photo exists (HEAD), without downloading it
+  const exists = url => fetch(url, {method:"HEAD"}).then(r => r.ok).catch(() => new Promise(done => {
+    const test = new Image();   // fallback for opening the file straight from your computer
+    test.onload = () => done(true);
+    test.onerror = () => done(false);
+    test.src = url;
+  }));
+  const check = async i => {
     if(i >= p.photos.length) return;
-    const test = new Image();
-    test.onload = () => { parts.forEach(e => e.style.display = ""); locate(p); };
-    test.onerror = () => check(i + 1);
-    test.src = "photos/" + p.photos[i];
+    if(await exists("photos/" + p.photos[i])){ parts.forEach(e => e.style.display = ""); locate(p); }
+    else check(i + 1);
   };
   check(0);
 });
