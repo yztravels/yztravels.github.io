@@ -75,7 +75,8 @@
   
   :root[data-theme="dark"] header{background:#18293a;border-color:#34495a}
   .flag{width:24px;height:16px;margin-right:8px;vertical-align:-2px;outline:1px solid #9aa8b2}
-  #grid{display:flex;flex-direction:column;gap:4px;flex:none}
+  #grid{flex:none}
+  .agrid{display:flex;flex-direction:column;gap:4px}
   .row{display:flex;gap:4px;justify-content:center}
   #grid button{flex:none;padding:0;border:0;overflow:hidden;background:#c3d5df;color:#1d2b33;font-size:.8rem}
   #grid img{width:100%;height:100%;object-fit:cover;display:block}
@@ -139,7 +140,7 @@
   #viewer #close{z-index:2}
   /* Phones: square previews, three per row */
   @media (max-width:699px){
-    #grid{display:grid;grid-template-columns:repeat(6,1fr)}
+    .agrid{display:grid;grid-template-columns:repeat(6,1fr)}
   }
   /* Swipe still works, just without the scrollbar */
   .strip,#zoom{scrollbar-width:none}
@@ -183,7 +184,12 @@
   .welcome{margin:0;font-size:clamp(1.8rem,4.5vw,3rem);line-height:1.15}
   .hint{margin:10px 0 0;opacity:.75}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:32px}
-  .card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px;min-height:200px;padding:20px;border:0;border-radius:14px;background:#fff center/cover;color:#1d2b33;text-align:left;box-shadow:0 6px 18px rgba(20,60,90,.18)}
+  .card{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;min-height:220px;padding:20px;border:0;border-radius:14px;background:#fff;color:#1d2b33;text-align:left;box-shadow:0 6px 18px rgba(20,60,90,.18)}
+  .card-text{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .cover{position:absolute;inset:0;background:center/cover;opacity:0;transition:opacity 1.4s ease}
+  .cover.on{opacity:1}
+  .shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.7),rgba(0,0,0,.05));opacity:0;transition:opacity 1.4s ease}
+  .card.has-cover .shade{opacity:1}
   .card .flag{width:48px;height:32px;margin:0 0 8px}
   .card-name{font-family:Georgia,"Times New Roman",serif;font-size:1.8rem;font-weight:bold}
   .card-count{font-size:.95rem;opacity:.8}
@@ -191,6 +197,19 @@
   :root[data-theme="dark"] .card{background-color:#18293a;color:#f2f6f8}
   :root[data-theme="dark"] .card.has-cover{color:#fff}
   @media (hover:hover){.card{transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(20,60,90,.28)}}
+  /* Places with several areas: a tinted section for each, and a heading that follows you down */
+  .area{margin:0 -16px;padding:16px;background:var(--tone,transparent);transition:background .3s}
+  .area.solo{padding-top:0;padding-bottom:0}
+  .tone0{--tone:transparent}.tone1{--tone:#e1f0d9}.tone2{--tone:#fbe8d0}.tone3{--tone:#e9e0f5}
+  :root[data-theme="dark"] .tone1{--tone:#16291f}
+  :root[data-theme="dark"] .tone2{--tone:#2b2118}
+  :root[data-theme="dark"] .tone3{--tone:#261f33}
+  #areabar{position:sticky;top:-16px;z-index:3;margin:-2px -16px 0;padding:18px 16px 12px;font-family:Georgia,"Times New Roman",serif;font-size:1.3rem;font-weight:bold;background:var(--tone,var(--bg));transition:background .3s}
+  #areabar[hidden]{display:none}
+  #areabar.tone0{--tone:var(--bg)}
+  #areabar span{margin-left:10px;font:normal .9rem Inter,system-ui,sans-serif;opacity:.7}
+  .strip figure{position:relative}
+  .strip figcaption{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:.9rem;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body>
@@ -217,6 +236,7 @@
 </section>
 <section id="gallery" hidden>
   <div class="title"><button id="back" aria-label="Back to map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg></button><h2 id="name"></h2></div>
+  <div id="areabar" hidden></div>
   
   <div id="grid"></div>
   <footer class="copy">&copy; <span id="year"></span> Ng Yu Zhe</footer>
@@ -238,7 +258,7 @@ const slots = id => [id];
 
 const places = [
   {id:"botanic", country:"sg", name:"Botanic Gardens", lat:1.3138, lng:103.8159, photos:slots("botanic")},
-  {id:"minoh", country:"jp", name:"Minoh", lat:34.8600, lng:135.4815, label:[320, 150], photos:[...slots("katsuoji"), ...slots("minoh")]},
+  {id:"minoh", country:"jp", name:"Minoh", lat:34.8600, lng:135.4815, label:[320, 150], areas:[["Minoh Falls","minoh"],["Katsuoji Temple","katsuoji"]]},
   {id:"hue", country:"vn", name:"Hue", lat:16.4637, lng:107.5909, label:[700, 365], photos:slots("hue")},
   {id:"danang", country:"vn", name:"Da Nang", lat:16.0544, lng:108.2022, label:[985, 520], photos:slots("danang")},
   {id:"hoian", country:"vn", name:"Hoi An", lat:15.8801, lng:108.3380, label:[990, 665], photos:slots("hoian")},
@@ -247,7 +267,7 @@ const places = [
   {id:"changi", country:"sg", name:"Changi", lat:1.3601, lng:103.9893, photos:slots("changi")},
   {id:"gardens", country:"sg", name:"Gardens by the Bay", lat:1.2816, lng:103.8636, photos:slots("gardens")},
   {id:"jurong-lake", country:"sg", name:"Jurong Lake Gardens", lat:1.3397, lng:103.7275, photos:slots("jurong-lake")},
-  {id:"himeji", country:"jp", name:"Himeji Castle", lat:34.8394, lng:134.6939, label:[100, 200], photos:slots("himeji")},
+  {id:"himeji", country:"jp", name:"Himeji", lat:34.8394, lng:134.6939, label:[100, 200], areas:[["Himeji Castle","himeji"],["Koko-en Gardens","kokoen"]]},
   {id:"arashiyama", country:"jp", name:"Arashiyama", lat:35.017, lng:135.6713, label:[410, 75], photos:slots("arashiyama")},
   {id:"gion", country:"jp", name:"Gion", lat:35.0037, lng:135.7751, label:[545, 110], photos:slots("gion")},
   {id:"dotonbori", country:"jp", name:"Namba", lat:34.6600, lng:135.5035, label:[350, 452], photos:slots("dotonbori")},
@@ -361,28 +381,59 @@ function pick(country){
   $("countries").querySelectorAll("button[data-c]").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === country));
   placeBack();
 }
-// Home page: one card per country, with how many places have photos
+// Home page: one card per country. Each card shows a random photo from that country,
+// changing every 7 to 8 seconds, and how many places have photos
 const found = {sg: new Set(), jp: new Set(), vn: new Set()};
-const covers = {};   // optional card pictures: covers/sg.jpg, covers/jp.jpg, covers/vn.jpg
+const cardRefs = {};
 function renderCards(){
-  $("cards").replaceChildren(...[["sg","Singapore"],["jp","Japan"],["vn","Vietnam"]].map(([c, name]) => {
-    const card = document.createElement("button");
-    card.className = "card";
-    const n = found[c].size;
-    card.append(
-      document.querySelector('#countries button[data-c="' + c + '"] svg').cloneNode(true),
-      Object.assign(document.createElement("span"), {className:"card-name", textContent:name}),
-      Object.assign(document.createElement("span"), {className:"card-count", textContent:n === 0 ? "Photos coming soon" : n === 1 ? "1 place" : n + " places"})
-    );
-    if(covers[c]){
-      card.classList.add("has-cover");
-      card.style.backgroundImage = "linear-gradient(to top, rgba(0,0,0,.7), rgba(0,0,0,.05)), url(" + covers[c] + ")";
+  [["sg","Singapore"],["jp","Japan"],["vn","Vietnam"]].forEach(([c, name]) => {
+    let r = cardRefs[c];
+    if(!r){
+      const card = document.createElement("button");
+      card.className = "card";
+      const layers = [0, 1].map(() => Object.assign(document.createElement("div"), {className:"cover"}));
+      const text = document.createElement("div");
+      text.className = "card-text";
+      const countEl = Object.assign(document.createElement("span"), {className:"card-count"});
+      text.append(
+        document.querySelector('#countries button[data-c="' + c + '"] svg').cloneNode(true),
+        Object.assign(document.createElement("span"), {className:"card-name", textContent:name}),
+        countEl
+      );
+      card.append(...layers, Object.assign(document.createElement("div"), {className:"shade"}), text);
+      card.onclick = () => go(c);
+      $("cards").append(card);
+      r = cardRefs[c] = {card, layers, countEl, top:0, started:false, file:""};
     }
-    card.onclick = () => go(c);
-    return card;
-  }));
+    const n = found[c].size;
+    r.countEl.textContent = n === 0 ? "Photos coming soon" : n === 1 ? "1 place" : n + " places";
+    if(n > 0 && !r.started){ r.started = true; rotate(c); }
+  });
 }
-["sg","jp","vn"].forEach(c => fetch("covers/" + c + ".jpg", {method:"HEAD"}).then(r => { if(r.ok){ covers[c] = "covers/" + c + ".jpg"; renderCards(); } }).catch(() => {}));
+async function rotate(c){
+  const r = cardRefs[c];
+  setTimeout(() => rotate(c), 7000 + Math.random() * 1000);
+  if($("home").hidden && r.file) return;   // nobody is looking, so skip loading a new picture
+  const ids = [...found[c]];
+  const chosen = ids[Math.floor(Math.random() * ids.length)];
+  const place = places.find(x => x.id === chosen);
+  const files = await listPhotos(place);
+  if(!files.length) return;
+  let file = files[Math.floor(Math.random() * files.length)];
+  for(let tries = 0; file === r.file && tries < 5; tries++) file = files[Math.floor(Math.random() * files.length)];
+  const url = "photos/" + encodeURI(file);
+  const preload = new Image();
+  preload.onload = () => {   // fade to the new picture only once it has loaded
+    const next = r.layers[1 - r.top];
+    next.style.backgroundImage = 'url("' + url + '")';
+    next.classList.add("on");
+    r.layers[r.top].classList.remove("on");
+    r.top = 1 - r.top;
+    r.file = file;
+    r.card.classList.add("has-cover");
+  };
+  preload.src = url;
+}
 renderCards();
 
 // Ask only whether a photo exists (HEAD), without downloading it
@@ -393,19 +444,27 @@ const exists = url => fetch(url, {method:"HEAD"}).then(r => r.ok).catch(() => ne
   test.src = url;
 }));
 const photoName = (prefix, n) => prefix + "-" + String(n).padStart(2, "0") + ".jpg";
-// All of a place's photos, found by checking ten numbers at a time until a whole group is empty
-async function listPhotos(p){
-  if(p.list) return p.list;
+// Photos named prefix-01.jpg, prefix-02.jpg ... found ten numbers at a time until a whole group is empty
+async function discover(prefix){
   const names = [];
-  for(const prefix of p.photos){
-    for(let start = 1; start < 1000; start += 10){
-      const group = Array.from({length:10}, (_, i) => photoName(prefix, start + i));
-      const hits = await Promise.all(group.map(name => exists("photos/" + name)));
-      group.forEach((name, i) => { if(hits[i]) names.push(name); });
-      if(!hits.some(Boolean)) break;
-    }
+  for(let start = 1; start < 1000; start += 10){
+    const group = Array.from({length:10}, (_, i) => photoName(prefix, start + i));
+    const hits = await Promise.all(group.map(name => exists("photos/" + name)));
+    group.forEach((name, i) => { if(hits[i]) names.push(name); });
+    if(!hits.some(Boolean)) break;
   }
-  return p.list = names;
+  return names;
+}
+// A place can have several areas, each with its own photos: areas:[["Name","prefix"], ...]
+places.forEach(p => { if(p.areas) p.photos = p.areas.map(a => a[1]); });
+async function listAreas(p){
+  if(p.areaList) return p.areaList;
+  const defs = p.areas ? p.areas.map(a => ({name:a[0], prefixes:[a[1]]})) : [{name:null, prefixes:p.photos}];
+  const all = await Promise.all(defs.map(async d => ({name:d.name, files:(await Promise.all(d.prefixes.map(discover))).flat()})));
+  return p.areaList = all.filter(a => a.files.length);
+}
+async function listPhotos(p){
+  return p.list || (p.list = (await listAreas(p)).flatMap(a => a.files));
 }
 // Quick check for the map pins: is at least one of the first five photos there?
 const hasPhoto = async p => {
@@ -573,7 +632,26 @@ window.addEventListener("resize", scheduleLayout);
 let lastGridWidth = 0;
 new ResizeObserver(() => { const w = $("grid").clientWidth; if(w !== lastGridWidth){ lastGridWidth = w; scheduleLayout(); } }).observe($("grid"));
 function layoutGrid(){
-  const grid = $("grid");
+  document.querySelectorAll("#grid .area").forEach(s => { if(!s.querySelector("button")) s.remove(); });
+  document.querySelectorAll("#grid .agrid").forEach(layoutOne);
+  updateAreaBar();
+}
+// The sticky heading follows whichever area is at the top, and takes on its background colour
+function updateAreaBar(){
+  const bar = $("areabar");
+  if(bar.hidden) return;
+  const sections = [...document.querySelectorAll("#grid .area")];
+  if(!sections.length) return;
+  // Switch as soon as the next area has come up into the top part of the screen
+  const line = $("gallery").getBoundingClientRect().top + bar.offsetHeight + $("gallery").clientHeight * 0.2;
+  let now = 0;
+  sections.forEach((s, i) => { if(s.getBoundingClientRect().top <= line) now = i; });
+  const s = sections[now];
+  bar.className = s.className.split(" ").find(c => c.startsWith("tone"));
+  bar.replaceChildren(s.dataset.name, Object.assign(document.createElement("span"), {textContent: s.dataset.count + (s.dataset.count === "1" ? " photo" : " photos")}));
+}
+$("gallery").addEventListener("scroll", updateAreaBar);
+function layoutOne(grid){
   const tiles = [...grid.querySelectorAll("button")];
   tiles.forEach(t => grid.append(t));
   grid.querySelectorAll(".row").forEach(r => r.remove());
@@ -708,8 +786,13 @@ async function show(){
   $("strip").replaceChildren();
   $("grid").replaceChildren();
   $("grid").textContent = "Loading photos…";
-  const files = await listPhotos(p);
+  const areas = await listAreas(p);
+  const files = areas.flatMap(a => a.files);
+  const multi = areas.length > 1;
+  const areaOf = {};
+  areas.forEach(a => a.files.forEach(f => areaOf[f] = a.name));
   if(location.hash.slice(1) !== p.id) return;   // you moved on while it was loading
+  $("areabar").hidden = !multi;
   $("strip").replaceChildren(...files.map((file,i) => {
     const fig = document.createElement("figure");
     fig.dataset.file = file;
@@ -721,6 +804,11 @@ async function show(){
       if(!$("viewer").hidden){ buildDots(strip.children.length); count(); }
     };
     fig.append(img);
+    if(multi){   // say which area this photo is from
+      const caption = document.createElement("figcaption");
+      caption.textContent = areaOf[file];
+      fig.append(caption);
+    }
     img.addEventListener("click", () => openZoom(img));
     img.onload = () => { if(!$("viewer").hidden && $("strip").scrollLeft !== undefined) $("strip").scrollLeft = spot(shown); };
     return fig;
@@ -729,23 +817,33 @@ async function show(){
   stopSlide();
   $("viewer").hidden = true;
   if(!files.length){ $("grid").textContent = "No photos yet."; return; }
-  $("grid").replaceChildren(...files.map((file,i) => {
-    const b = document.createElement("button");
-    const img = document.createElement("img");
-    img.src = "photos/" + file;
-    img.alt = p.name + ", photo " + (i+1);
-    // Each tile takes the shape of its photo (see layoutGrid)
-    img.onload = scheduleLayout;
-    b.style.cssText = "width:150px;height:100px";
-    img.onerror = () => {
-      b.remove();
-      $("strip").querySelector('[data-file="' + file + '"]')?.remove();
-      if(!$("grid").querySelector("button")){ $("grid").replaceChildren(); $("grid").textContent = "No photos yet."; }
-      else scheduleLayout();
-    };
-    b.append(img);
-    b.onclick = () => openViewer([...$("strip").children].findIndex(f => f.dataset.file === file));
-    return b;
+  $("grid").replaceChildren(...areas.map((area, ai) => {
+    const section = document.createElement("div");
+    section.className = "area tone" + (ai % 4) + (multi ? "" : " solo");
+    section.dataset.name = area.name || "";
+    section.dataset.count = area.files.length;
+    const collage = document.createElement("div");
+    collage.className = "agrid";
+    collage.append(...area.files.map((file, j) => {
+      const b = document.createElement("button");
+      const img = document.createElement("img");
+      img.src = "photos/" + file;
+      img.alt = (area.name || p.name) + ", photo " + (j + 1);
+      // Each tile takes the shape of its photo (see layoutGrid)
+      img.onload = scheduleLayout;
+      b.style.cssText = "width:150px;height:100px";
+      img.onerror = () => {
+        b.remove();
+        $("strip").querySelector('[data-file="' + file + '"]')?.remove();
+        if(!$("grid").querySelector("button")){ $("grid").replaceChildren(); $("grid").textContent = "No photos yet."; }
+        else scheduleLayout();
+      };
+      b.append(img);
+      b.onclick = () => openViewer([...$("strip").children].findIndex(f => f.dataset.file === file));
+      return b;
+    }));
+    section.append(collage);
+    return section;
   }));
   $("year").textContent = new Date().getFullYear();
   layoutGrid();
