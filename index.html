@@ -36,7 +36,7 @@
   .region{font-size:28px;font-weight:bold;fill:#1d2b33;stroke:#fff;stroke-width:5;paint-order:stroke;cursor:pointer}
   .leader{stroke:#1d2b33;stroke-width:1.5}
   .pin{fill:#b02a4c;stroke:#fff;stroke-width:2;cursor:pointer}
-  #gallery{position:fixed;inset:0;z-index:2000;overflow:auto;background:var(--bg);padding:16px}
+  #gallery{position:fixed;inset:0;z-index:2000;overflow:hidden;background:var(--bg);padding:0}
   #gallery[hidden]{display:none}
   h2{color:var(--accent)}
   .controls{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:12px}
@@ -92,7 +92,7 @@
   .strip figure{flex:0 0 auto;max-width:82%}
   .strip img{display:block;max-width:100%;max-height:70vh}
   #theme{position:fixed;top:12px;right:12px;z-index:4000;border:0;background:none;padding:6px;font-size:1.4rem;line-height:1}
-  .title{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-right:48px}
+  .title{display:flex;align-items:center;gap:8px;margin-bottom:0;padding:16px 48px 6px 16px;background:var(--tone,var(--bg));transition:background .3s}
   .title h2{margin:0;font-size:clamp(2rem,6vw,3rem);line-height:1.1}
   #gallery #back,#viewer #close{border:0;background:none;color:inherit;width:40px;height:40px;padding:0;font-size:1.6rem;line-height:1}
   #viewer{background:#2b2b30;color:#fff;padding:64px 0 16px}
@@ -112,8 +112,6 @@
   .pin,.label,.region,.land path,#grid img{transition:transform .2s,fill .2s,filter .2s}
   .pin{transform-box:fill-box;transform-origin:center}
   .pin.hot{transform:scale(1.6);filter:drop-shadow(0 0 3px rgba(0,0,0,.4))}
-  .area{font-size:21px;font-weight:bold;fill:#1d2b33;stroke:#fff;stroke-width:5;paint-order:stroke;pointer-events:none;opacity:.85}
-  :root[data-theme="dark"] .area{fill:#fff;stroke:#10202d}
   .label.hot{fill:#b02a4c}
   :root[data-theme="dark"] .label.hot{fill:#ff9db5}
   @media (hover:hover){
@@ -174,7 +172,6 @@
   .fade .country{display:none}
   /* Zoomed maps fade out toward the top and bottom edges */
   .fade{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 64px,#000 calc(100% - 64px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 64px,#000 calc(100% - 64px),transparent 100%)}
-  #gallery{scrollbar-gutter:stable}
   header h1 a{color:inherit;text-decoration:none}
   #home{position:fixed;inset:0;z-index:1500;overflow:auto;background:var(--bg);padding:32px 24px 0;scrollbar-gutter:stable}
   #home[hidden]{display:none}
@@ -198,16 +195,27 @@
   :root[data-theme="dark"] .card.has-cover{color:#fff}
   @media (hover:hover){.card{transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(20,60,90,.28)}}
   /* Places with several areas: a tinted section for each, and a heading that follows you down */
-  .area{margin:0 -16px;padding:16px;background:var(--tone,transparent);transition:background .3s}
-  .area.solo{padding-top:0;padding-bottom:0}
-  .tone0{--tone:transparent}.tone1{--tone:#e1f0d9}.tone2{--tone:#fbe8d0}.tone3{--tone:#e9e0f5}
+  .area{padding:0 16px 16px;background:var(--tone,var(--bg));scroll-snap-align:start;transition:background .3s}
+  .area.solo{padding-top:8px;padding-bottom:0}
+  .tone0{--tone:var(--bg)}.tone1{--tone:#e1f0d9}.tone2{--tone:#fbe8d0}.tone3{--tone:#e9e0f5}
   :root[data-theme="dark"] .tone1{--tone:#16291f}
   :root[data-theme="dark"] .tone2{--tone:#2b2118}
   :root[data-theme="dark"] .tone3{--tone:#261f33}
-  #areabar{position:sticky;top:-16px;z-index:3;margin:-2px -16px 0;padding:18px 16px 12px;font-family:Georgia,"Times New Roman",serif;font-size:1.3rem;font-weight:bold;background:var(--tone,var(--bg));transition:background .3s}
-  #areabar[hidden]{display:none}
-  #areabar.tone0{--tone:var(--bg)}
-  #areabar span{margin-left:10px;font:normal .9rem Inter,system-ui,sans-serif;opacity:.7}
+  /* Area heading: stays at the top of the scroll area until the next area arrives and pushes it away */
+  .areahead{position:sticky;top:0;z-index:2;margin:0 -16px 6px;padding:14px 16px;background:var(--tone,var(--bg));font-family:Georgia,"Times New Roman",serif;font-size:1.3rem;font-weight:bold;transition:background .3s}
+  .areahead span{margin-left:10px;font:normal .9rem Inter,system-ui,sans-serif;opacity:.7}
+  /* The photo area scrolls on its own, with a slim bar of its own that fades away when idle */
+  #scrollwrap{position:relative;flex:1;min-height:0}
+  #scroller{height:100%;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:none;scroll-snap-type:y mandatory;overscroll-behavior:contain}
+  #scroller::-webkit-scrollbar{display:none}
+  #grid,#tail,#scroller .copy{flex:none}
+  #sbar{position:absolute;top:6px;bottom:6px;right:3px;width:10px;z-index:5;opacity:0;transition:opacity .3s}
+  #sbar.on,#sbar.drag{opacity:1}
+  @media (hover:hover){#scrollwrap:hover #sbar{opacity:1}}
+  #sthumb{width:100%;border-radius:6px;background:rgba(29,43,51,.35);cursor:grab;touch-action:none;transition:background .2s}
+  #sbar:hover #sthumb,#sbar.drag #sthumb{background:rgba(29,43,51,.65)}
+  :root[data-theme="dark"] #sthumb{background:rgba(255,255,255,.35)}
+  :root[data-theme="dark"] #sbar:hover #sthumb,:root[data-theme="dark"] #sbar.drag #sthumb{background:rgba(255,255,255,.65)}
   .strip figure{position:relative}
   .strip figcaption{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:.9rem;white-space:nowrap;pointer-events:none}
 </style>
@@ -236,10 +244,14 @@
 </section>
 <section id="gallery" hidden>
   <div class="title"><button id="back" aria-label="Back to map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg></button><h2 id="name"></h2></div>
-  <div id="areabar" hidden></div>
-  
-  <div id="grid"></div>
-  <footer class="copy">&copy; <span id="year"></span> Ng Yu Zhe</footer>
+  <div id="scrollwrap">
+    <div id="scroller">
+      <div id="grid"></div>
+      <footer class="copy">&copy; <span id="year"></span> Ng Yu Zhe</footer>
+      <div id="tail"></div>
+    </div>
+    <div id="sbar"><div id="sthumb"></div></div>
+  </div>
   <div id="viewer" hidden>
   <div id="zoom" hidden><img id="zoomed" alt=""></div>
   <button id="close" aria-label="Close">&#10005;</button>
@@ -257,12 +269,12 @@
 const slots = id => [id];
 
 const places = [
+  {id:"osaka", country:"jp", name:"Osaka", lat:34.6800, lng:135.5000, label:[440, 430], areas:[["Namba","dotonbori"],["Umeda","umeda"],["Nagai","nagai"],["Tempozan","aquarium"]]},
   {id:"botanic", country:"sg", name:"Botanic Gardens", lat:1.3138, lng:103.8159, photos:slots("botanic")},
   {id:"minoh", country:"jp", name:"Minoh", lat:34.8600, lng:135.4815, label:[320, 150], areas:[["Minoh Falls","minoh"],["Katsuoji Temple","katsuoji"]]},
   {id:"hue", country:"vn", name:"Hue", lat:16.4637, lng:107.5909, label:[700, 365], photos:slots("hue")},
   {id:"danang", country:"vn", name:"Da Nang", lat:16.0544, lng:108.2022, label:[985, 520], photos:slots("danang")},
   {id:"hoian", country:"vn", name:"Hoi An", lat:15.8801, lng:108.3380, label:[990, 665], photos:slots("hoian")},
-  {id:"nagai", country:"jp", name:"Nagai Park", lat:34.6144, lng:135.5242, label:[520, 432], photos:slots("nagai")},
   {id:"fushimi", country:"jp", name:"Fushimi Inari", lat:34.9671, lng:135.7727, label:[530, 208], photos:slots("fushimi")},
   {id:"changi", country:"sg", name:"Changi", lat:1.3601, lng:103.9893, photos:slots("changi")},
   {id:"gardens", country:"sg", name:"Gardens by the Bay", lat:1.2816, lng:103.8636, photos:slots("gardens")},
@@ -270,11 +282,8 @@ const places = [
   {id:"himeji", country:"jp", name:"Himeji", lat:34.8394, lng:134.6939, label:[100, 200], areas:[["Himeji Castle","himeji"],["Koko-en Gardens","kokoen"]]},
   {id:"arashiyama", country:"jp", name:"Arashiyama", lat:35.017, lng:135.6713, label:[410, 75], photos:slots("arashiyama")},
   {id:"gion", country:"jp", name:"Gion", lat:35.0037, lng:135.7751, label:[545, 110], photos:slots("gion")},
-  {id:"dotonbori", country:"jp", name:"Namba", lat:34.6600, lng:135.5035, label:[350, 452], photos:slots("dotonbori")},
   {id:"nara", country:"jp", name:"Nara", lat:34.6851, lng:135.84, label:[545, 260], photos:slots("nara")},
   {id:"kobe", country:"jp", name:"Kobe", lat:34.6901, lng:135.1955, label:[220, 275], photos:slots("kobe")},
-  {id:"aquarium", country:"jp", name:"Tempozan", lat:34.6545, lng:135.4289, label:[255, 395], photos:slots("aquarium")},
-  {id:"umeda", country:"jp", name:"Umeda", lat:34.7025, lng:135.4959, label:[480, 365], photos:slots("umeda")}
 ];
 
 const $ = id => document.getElementById(id);
@@ -634,23 +643,59 @@ new ResizeObserver(() => { const w = $("grid").clientWidth; if(w !== lastGridWid
 function layoutGrid(){
   document.querySelectorAll("#grid .area").forEach(s => { if(!s.querySelector("button")) s.remove(); });
   document.querySelectorAll("#grid .agrid").forEach(layoutOne);
-  updateAreaBar();
 }
-// The sticky heading follows whichever area is at the top, and takes on its background colour
-function updateAreaBar(){
-  const bar = $("areabar");
-  if(bar.hidden) return;
-  const sections = [...document.querySelectorAll("#grid .area")];
-  if(!sections.length) return;
-  // Switch as soon as the next area has come up into the top part of the screen
-  const line = $("gallery").getBoundingClientRect().top + bar.offsetHeight + $("gallery").clientHeight * 0.2;
+// Slim scrollbar for the photo area
+const scroller = $("scroller"), sbar = $("sbar"), sthumb = $("sthumb");
+let hideBar = 0;
+function fitTail(){   // extra space so even the last area can reach the top of the screen
+  const areas = document.querySelectorAll("#grid .area"), last = areas[areas.length - 1];
+  const need = areas.length > 1 ? scroller.clientHeight - last.offsetHeight - scroller.querySelector(".copy").offsetHeight : 0;
+  $("tail").style.height = Math.max(0, need) + "px";
+}
+// The place name at the top takes on the colour of the area that is currently showing
+function tintTitle(){
+  const areas = [...document.querySelectorAll("#grid .area")];
+  if(!areas.length) return;
+  const top = scroller.getBoundingClientRect().top;
   let now = 0;
-  sections.forEach((s, i) => { if(s.getBoundingClientRect().top <= line) now = i; });
-  const s = sections[now];
-  bar.className = s.className.split(" ").find(c => c.startsWith("tone"));
-  bar.replaceChildren(s.dataset.name, Object.assign(document.createElement("span"), {textContent: s.dataset.count + (s.dataset.count === "1" ? " photo" : " photos")}));
+  areas.forEach((a, i) => { if(a.getBoundingClientRect().top - top <= scroller.clientHeight * 0.25) now = i; });
+  $("gallery").querySelector(".title").className = "title " + (areas[now].className.split(" ").find(c => c.startsWith("tone")) || "tone0");
 }
-$("gallery").addEventListener("scroll", updateAreaBar);
+function syncBar(){
+  fitTail();
+  tintTitle();
+  const range = scroller.scrollHeight - scroller.clientHeight;
+  if(range <= 1){ sbar.style.display = "none"; return; }
+  sbar.style.display = "";
+  const track = sbar.clientHeight, size = Math.max(36, track * scroller.clientHeight / scroller.scrollHeight);
+  sthumb.style.height = size + "px";
+  sthumb.style.transform = "translateY(" + (scroller.scrollTop / range) * (track - size) + "px)";
+}
+scroller.addEventListener("scroll", () => {
+  syncBar();
+  sbar.classList.add("on");
+  clearTimeout(hideBar);
+  hideBar = setTimeout(() => sbar.classList.remove("on"), 1100);
+});
+new ResizeObserver(syncBar).observe(scroller);
+new ResizeObserver(syncBar).observe($("grid"));
+sthumb.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  const startY = e.clientY, startTop = scroller.scrollTop;
+  const travel = sbar.clientHeight - sthumb.offsetHeight, range = scroller.scrollHeight - scroller.clientHeight;
+  sbar.classList.add("drag");
+  scroller.style.scrollSnapType = "none";   // no snapping while dragging
+  const move = ev => { scroller.scrollTop = startTop + (ev.clientY - startY) * range / travel; };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", () => {
+    removeEventListener("pointermove", move);
+    sbar.classList.remove("drag");
+    scroller.style.scrollSnapType = "";
+  }, {once:true});
+});
+sbar.addEventListener("pointerdown", e => {   // clicking the track pages up or down
+  if(e.target === sbar) scroller.scrollBy({top: (e.clientY < sthumb.getBoundingClientRect().top ? -1 : 1) * scroller.clientHeight * 0.9, behavior:"smooth"});
+});
 function layoutOne(grid){
   const tiles = [...grid.querySelectorAll("button")];
   tiles.forEach(t => grid.append(t));
@@ -792,7 +837,6 @@ async function show(){
   const areaOf = {};
   areas.forEach(a => a.files.forEach(f => areaOf[f] = a.name));
   if(location.hash.slice(1) !== p.id) return;   // you moved on while it was loading
-  $("areabar").hidden = !multi;
   $("strip").replaceChildren(...files.map((file,i) => {
     const fig = document.createElement("figure");
     fig.dataset.file = file;
@@ -813,7 +857,7 @@ async function show(){
     img.onload = () => { if(!$("viewer").hidden && $("strip").scrollLeft !== undefined) $("strip").scrollLeft = spot(shown); };
     return fig;
   }));
-  $("gallery").scrollTop = 0;
+  $("scroller").scrollTop = 0;
   stopSlide();
   $("viewer").hidden = true;
   if(!files.length){ $("grid").textContent = "No photos yet."; return; }
@@ -842,6 +886,12 @@ async function show(){
       b.onclick = () => openViewer([...$("strip").children].findIndex(f => f.dataset.file === file));
       return b;
     }));
+    if(multi){   // heading that stays at the top while you scroll through this area
+      const head = document.createElement("h3");
+      head.className = "areahead";
+      head.append(area.name);
+      section.append(head);
+    }
     section.append(collage);
     return section;
   }));
