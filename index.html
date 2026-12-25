@@ -92,7 +92,7 @@
   .strip figure{flex:0 0 auto;max-width:82%}
   .strip img{display:block;max-width:100%;max-height:70vh}
   #theme{position:fixed;top:12px;right:12px;z-index:4000;border:0;background:none;padding:6px;font-size:1.4rem;line-height:1}
-  .title{display:flex;align-items:center;gap:8px;margin-bottom:0;padding:16px 48px 6px 16px;background:var(--tone,var(--bg));transition:background .3s}
+  .title{display:flex;align-items:center;gap:8px;margin-bottom:0;padding:16px 48px 0 16px;background:var(--tone,var(--bg));transition:background .3s}
   .title h2{margin:0;font-size:clamp(2rem,6vw,3rem);line-height:1.1}
   #gallery #back,#viewer #close{border:0;background:none;color:inherit;width:40px;height:40px;padding:0;font-size:1.6rem;line-height:1}
   #viewer{background:#2b2b30;color:#fff;padding:64px 0 16px}
@@ -204,11 +204,11 @@
   :root[data-theme="dark"] .tone2{--tone:#2b2118}
   :root[data-theme="dark"] .tone3{--tone:#261f33}
   /* Area heading: stays at the top of the scroll area until the next area arrives and pushes it away */
-  .areahead{position:sticky;top:0;z-index:2;margin:0 -16px 6px;padding:14px 16px;background:var(--tone,var(--bg));font-family:Georgia,"Times New Roman",serif;font-size:1.3rem;font-weight:bold;transition:background .3s}
+  .areahead{position:sticky;top:0;z-index:2;margin:0 -16px 6px;padding:0 16px 12px;background:var(--tone,var(--bg));font-family:Georgia,"Times New Roman",serif;font-size:1.3rem;font-weight:bold;transition:background .3s}
   .areahead span{margin-left:10px;font:normal .9rem Inter,system-ui,sans-serif;opacity:.7}
   /* The photo area scrolls on its own, with a slim bar of its own that fades away when idle */
   #scrollwrap{position:relative;flex:1;min-height:0}
-  #scroller{height:100%;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:none;scroll-snap-type:y mandatory;overscroll-behavior:contain}
+  #scroller{height:100%;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:none;scroll-snap-type:y mandatory;overscroll-behavior:none}
   #scroller::-webkit-scrollbar{display:none}
   #scroller.one-area{scroll-snap-type:none}
   #grid,#tail,#scroller .copy{flex:none}
@@ -231,6 +231,11 @@
   #mini .dotname{fill:#1d2b33;stroke:#fff;font-family:Inter,system-ui,sans-serif;font-weight:bold;paint-order:stroke}
   :root[data-theme="dark"] #mini{background:#16324a}
   :root[data-theme="dark"] #mini .dotname{fill:#fff;stroke:#10202d}
+  @media (max-width:699px){
+    #countries{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-right:-16px;padding-right:16px}
+    #countries::-webkit-scrollbar{display:none}
+    #countries button{flex:none;padding:6px 10px}
+  }
 </style>
 </head>
 <body>
@@ -283,8 +288,9 @@
 const slots = id => [id];
 
 const places = [
-  {id:"clarkequay", country:"sg", name:"Singapore River", lat:1.2906, lng:103.8465, side:"above", photos:slots("clarkequay")},
-  {id:"chinatown", country:"sg", name:"Chinatown", lat:1.2833, lng:103.8430, side:"left", photos:slots("chinatown")},
+  {id:"downtown", country:"sg", name:"Downtown", lat:1.2870, lng:103.8447, side:"left", areas:[["Chinatown","chinatown",1.2833,103.8430],["Singapore River","clarkequay",1.2906,103.8465]]},
+  {id:"woodlands", country:"sg", name:"Woodlands", lat:1.4533, lng:103.7676, side:"above", areas:[["Woodlands Waterfront","woodlands",1.4533,103.7676]]},
+  {id:"jurong", country:"sg", name:"Jurong", lat:1.3397, lng:103.7275, side:"above", areas:[["Jurong Lake Gardens","jurong-lake",1.3397,103.7275]]},
   {id:"kyoto", country:"jp", name:"Kyoto", lat:35.0000, lng:135.7400, side:"above", areas:[["Arashiyama","arashiyama",35.0170,135.6713],["Gion","gion",35.0037,135.7751],["Fushimi Ward","fushimi",34.9671,135.7727]]},
   {id:"osaka", country:"jp", name:"Osaka", lat:34.6800, lng:135.5000, side:"below", areas:[["Namba","dotonbori",34.6687,135.5013],["Umeda","umeda",34.7025,135.4959],["Nagai","nagai",34.6144,135.5242],["Tempozan","aquarium",34.6545,135.4289]]},
   {id:"botanic", country:"sg", name:"Botanic Gardens", lat:1.3138, lng:103.8159, photos:slots("botanic")},
@@ -294,7 +300,6 @@ const places = [
   {id:"hoian", country:"vn", name:"Hoi An", lat:15.8801, lng:108.3380, side:"right", photos:slots("hoian")},
   {id:"changi", country:"sg", name:"Changi", lat:1.3601, lng:103.9893, photos:slots("changi")},
   {id:"gardens", country:"sg", name:"Gardens by the Bay", lat:1.2816, lng:103.8636, side:"right", photos:slots("gardens")},
-  {id:"jurong-lake", country:"sg", name:"Jurong Lake Gardens", lat:1.3397, lng:103.7275, photos:slots("jurong-lake")},
   {id:"himeji", country:"jp", name:"Himeji", lat:34.8394, lng:134.6939, side:"above", areas:[["Himeji Castle","himeji"],["Koko-en Gardens","kokoen"]]},
   {id:"nara", country:"jp", name:"Nara", lat:34.6851, lng:135.84, side:"right", photos:slots("nara")},
   {id:"kobe", country:"jp", name:"Kobe", lat:34.6901, lng:135.1955, side:"above", photos:slots("kobe")},
@@ -681,18 +686,19 @@ function tintTitle(){
 }
 // Small map at the top right: shows where the current area is within the place (Kyoto, Osaka, Minoh...)
 let miniDots = [];
-function buildMini(areas){
+function buildMini(areas, country){
   const svg = $("mini"), located = areas.length > 1 && areas.every(a => a.lat !== undefined);
   svg.style.display = located ? "" : "none";
   miniDots = [];
   if(!located) return;
-  const pts = areas.map(a => draw(a.lng, a.lat, 134.45, 35.35, 1.65, 10, 10, 600, K));
+  const sg = country === "sg";
+  const pts = areas.map(a => sg ? draw(a.lng, a.lat, 103.60570070513403, 1.470774832084755, 0.4827823600293186, 0, 0, 1000, 1) : draw(a.lng, a.lat, 134.45, 35.35, 1.65, 10, 10, 600, K));
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   const spanX = Math.max(...xs) - Math.min(...xs), spanY = Math.max(...ys) - Math.min(...ys);
-  const w = Math.max(50, spanX * 4, spanY * 6), ht = w * 2 / 3;
+  const w = Math.max(sg ? 110 : 50, spanX * 4, spanY * 6), ht = w * 2 / 3;
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   svg.setAttribute("viewBox", [cx - w / 2, cy - ht / 2, w, ht].join(" "));
-  const land = document.querySelector("#map-jp > g.land.kan").cloneNode(true);
+  const land = document.querySelector(sg ? "#map-sg > g.land" : "#map-jp > g.land.kan").cloneNode(true);
   land.removeAttribute("clip-path"); land.removeAttribute("style"); land.classList.remove("kan");
   svg.replaceChildren(land);
   const ns = "http://www.w3.org/2000/svg";
@@ -921,7 +927,8 @@ async function show(){
   const areas = await listAreas(p);
   const files = areas.flatMap(a => a.files);
   const multi = areas.length > 1;
-  buildMini(areas);
+  const named = areas.some(a => a.name);   // a place with even one named area gets a subheading
+  buildMini(areas, p.country);
   scroller.classList.toggle("one-area", !multi);   // snapping is only for pages with several areas
   const areaOf = {};
   areas.forEach(a => a.files.forEach(f => areaOf[f] = a.name));
@@ -937,7 +944,7 @@ async function show(){
       if(!$("viewer").hidden){ buildDots(strip.children.length); count(); }
     };
     fig.append(img);
-    if(multi){   // say which area this photo is from
+    if(named){   // say which area this photo is from
       const caption = document.createElement("figcaption");
       caption.textContent = areaOf[file];
       fig.append(caption);
@@ -975,7 +982,7 @@ async function show(){
       b.onclick = () => openViewer([...$("strip").children].findIndex(f => f.dataset.file === file));
       return b;
     }));
-    if(multi){   // heading that stays at the top while you scroll through this area
+    if(named){   // heading that stays at the top while you scroll through this area
       const head = document.createElement("h3");
       head.className = "areahead";
       head.append(area.name);
