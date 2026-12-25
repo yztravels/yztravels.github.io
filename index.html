@@ -197,6 +197,7 @@
   /* Places with several areas: a tinted section for each, and a heading that follows you down */
   .area{padding:0 16px 16px;background:var(--tone,var(--bg));scroll-snap-align:start;transition:background .3s}
   .area.solo{padding-top:8px;padding-bottom:0}
+  .area:not(.solo){min-height:var(--page,0px)}
   .tone0{--tone:var(--bg)}.tone1{--tone:#e1f0d9}.tone2{--tone:#fbe8d0}.tone3{--tone:#e9e0f5}
   :root[data-theme="dark"] .tone1{--tone:#16291f}
   :root[data-theme="dark"] .tone2{--tone:#2b2118}
@@ -218,6 +219,17 @@
   :root[data-theme="dark"] #sbar:hover #sthumb,:root[data-theme="dark"] #sbar.drag #sthumb{background:rgba(255,255,255,.65)}
   .strip figure{position:relative}
   .strip figcaption{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:.9rem;white-space:nowrap;pointer-events:none}
+  #mini{flex:none;width:130px;height:86px;margin-left:auto;border-radius:10px;background:#cfe8f6;box-shadow:0 2px 8px rgba(0,0,0,.22);overflow:hidden}
+  @media (max-width:699px){#mini{width:92px;height:61px}}
+  #mini .land path{vector-effect:non-scaling-stroke;stroke-width:.7;fill:#e4f1d8;stroke:#8fae94}
+  #mini .land path.visited{fill:#fcdcae}
+  :root[data-theme="dark"] #mini .land path{fill:#2f5540;stroke:#86b296}
+  :root[data-theme="dark"] #mini .land path.visited{fill:#7a5127}
+  #mini .dot{fill:#b02a4c;stroke:#fff;opacity:.45}
+  #mini .dot.on{opacity:1}
+  #mini .dotname{fill:#1d2b33;stroke:#fff;font-family:Inter,system-ui,sans-serif;font-weight:bold;paint-order:stroke}
+  :root[data-theme="dark"] #mini{background:#16324a}
+  :root[data-theme="dark"] #mini .dotname{fill:#fff;stroke:#10202d}
 </style>
 </head>
 <body>
@@ -243,7 +255,7 @@
   <footer class="copy">&copy; <span id="year3"></span> Ng Yu Zhe</footer>
 </section>
 <section id="gallery" hidden>
-  <div class="title"><button id="back" aria-label="Back to map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg></button><h2 id="name"></h2></div>
+  <div class="title"><button id="back" aria-label="Back to map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg></button><h2 id="name"></h2><svg id="mini" role="img" aria-label="Where this area is" style="display:none"></svg></div>
   <div id="scrollwrap">
     <div id="scroller">
       <div id="grid"></div>
@@ -269,21 +281,21 @@
 const slots = id => [id];
 
 const places = [
-  {id:"osaka", country:"jp", name:"Osaka", lat:34.6800, lng:135.5000, label:[440, 430], areas:[["Namba","dotonbori"],["Umeda","umeda"],["Nagai","nagai"],["Tempozan","aquarium"]]},
+  {id:"clarkequay", country:"sg", name:"Singapore River", lat:1.2906, lng:103.8465, side:"above", photos:slots("clarkequay")},
+  {id:"chinatown", country:"sg", name:"Chinatown", lat:1.2833, lng:103.8430, side:"left", photos:slots("chinatown")},
+  {id:"kyoto", country:"jp", name:"Kyoto", lat:35.0000, lng:135.7400, side:"above", areas:[["Arashiyama","arashiyama",35.0170,135.6713],["Gion","gion",35.0037,135.7751],["Fushimi Ward","fushimi",34.9671,135.7727]]},
+  {id:"osaka", country:"jp", name:"Osaka", lat:34.6800, lng:135.5000, side:"below", areas:[["Namba","dotonbori",34.6687,135.5013],["Umeda","umeda",34.7025,135.4959],["Nagai","nagai",34.6144,135.5242],["Tempozan","aquarium",34.6545,135.4289]]},
   {id:"botanic", country:"sg", name:"Botanic Gardens", lat:1.3138, lng:103.8159, photos:slots("botanic")},
-  {id:"minoh", country:"jp", name:"Minoh", lat:34.8600, lng:135.4815, label:[320, 150], areas:[["Minoh Falls","minoh"],["Katsuoji Temple","katsuoji"]]},
-  {id:"hue", country:"vn", name:"Hue", lat:16.4637, lng:107.5909, label:[700, 365], photos:slots("hue")},
-  {id:"danang", country:"vn", name:"Da Nang", lat:16.0544, lng:108.2022, label:[985, 520], photos:slots("danang")},
-  {id:"hoian", country:"vn", name:"Hoi An", lat:15.8801, lng:108.3380, label:[990, 665], photos:slots("hoian")},
-  {id:"fushimi", country:"jp", name:"Fushimi Inari", lat:34.9671, lng:135.7727, label:[530, 208], photos:slots("fushimi")},
+  {id:"minoh", country:"jp", name:"Minoh", lat:34.8600, lng:135.4815, side:"above", areas:[["Minoh Falls","minoh",34.8540,135.4720],["Katsuoji Temple","katsuoji",34.8658,135.4911]]},
+  {id:"hue", country:"vn", name:"Hue", lat:16.4637, lng:107.5909, side:"above", photos:slots("hue")},
+  {id:"danang", country:"vn", name:"Da Nang", lat:16.0544, lng:108.2022, side:"right", photos:slots("danang")},
+  {id:"hoian", country:"vn", name:"Hoi An", lat:15.8801, lng:108.3380, side:"right", photos:slots("hoian")},
   {id:"changi", country:"sg", name:"Changi", lat:1.3601, lng:103.9893, photos:slots("changi")},
-  {id:"gardens", country:"sg", name:"Gardens by the Bay", lat:1.2816, lng:103.8636, photos:slots("gardens")},
+  {id:"gardens", country:"sg", name:"Gardens by the Bay", lat:1.2816, lng:103.8636, side:"right", photos:slots("gardens")},
   {id:"jurong-lake", country:"sg", name:"Jurong Lake Gardens", lat:1.3397, lng:103.7275, photos:slots("jurong-lake")},
-  {id:"himeji", country:"jp", name:"Himeji", lat:34.8394, lng:134.6939, label:[100, 200], areas:[["Himeji Castle","himeji"],["Koko-en Gardens","kokoen"]]},
-  {id:"arashiyama", country:"jp", name:"Arashiyama", lat:35.017, lng:135.6713, label:[410, 75], photos:slots("arashiyama")},
-  {id:"gion", country:"jp", name:"Gion", lat:35.0037, lng:135.7751, label:[545, 110], photos:slots("gion")},
-  {id:"nara", country:"jp", name:"Nara", lat:34.6851, lng:135.84, label:[545, 260], photos:slots("nara")},
-  {id:"kobe", country:"jp", name:"Kobe", lat:34.6901, lng:135.1955, label:[220, 275], photos:slots("kobe")},
+  {id:"himeji", country:"jp", name:"Himeji", lat:34.8394, lng:134.6939, side:"above", areas:[["Himeji Castle","himeji"],["Koko-en Gardens","kokoen"]]},
+  {id:"nara", country:"jp", name:"Nara", lat:34.6851, lng:135.84, side:"right", photos:slots("nara")},
+  {id:"kobe", country:"jp", name:"Kobe", lat:34.6901, lng:135.1955, side:"above", photos:slots("kobe")},
 ];
 
 const $ = id => document.getElementById(id);
@@ -347,20 +359,15 @@ places.forEach(p => {
   t.textContent = p.name;
   c.append(t);
   group.append(c);
-  // Name label: at p.label if given, joined to its pin by a line
-  const [lx,ly] = p.label || [px, py - 28];
-  if(p.label){
-    const line = document.createElementNS("http://www.w3.org/2000/svg","line");
-    line.setAttribute("class","leader");
-    line.setAttribute("x1",px); line.setAttribute("y1",py);
-    line.setAttribute("x2",lx); line.setAttribute("y2",ly - 7);
-    group.prepend(line);
-  }
+  // Name label right beside its pin: side is "above" (default), "below", "left" or "right"
+  const gap = 11;
+  const spot = {above:[px, py - gap, "middle"], below:[px, py + gap + 15, "middle"], left:[px - gap, py + 6, "end"], right:[px + gap, py + 6, "start"]}[p.side || "above"];
+  const [lx, ly, anchor] = spot;
   const label = document.createElementNS("http://www.w3.org/2000/svg","text");
   label.setAttribute("class", p.country === "sg" ? "label" : "label small");
   label.setAttribute("x", lx);
   label.setAttribute("y", ly);
-  label.setAttribute("text-anchor", "middle");
+  label.setAttribute("text-anchor", anchor);
   label.textContent = p.name;
   c.dataset.id = label.dataset.id = p.id;
   group.querySelectorAll("line:not([data-id])").forEach(l => l.dataset.id = p.id);
@@ -468,8 +475,8 @@ async function discover(prefix){
 places.forEach(p => { if(p.areas) p.photos = p.areas.map(a => a[1]); });
 async function listAreas(p){
   if(p.areaList) return p.areaList;
-  const defs = p.areas ? p.areas.map(a => ({name:a[0], prefixes:[a[1]]})) : [{name:null, prefixes:p.photos}];
-  const all = await Promise.all(defs.map(async d => ({name:d.name, files:(await Promise.all(d.prefixes.map(discover))).flat()})));
+  const defs = p.areas ? p.areas.map(a => ({name:a[0], prefixes:[a[1]], lat:a[2], lng:a[3]})) : [{name:null, prefixes:p.photos}];
+  const all = await Promise.all(defs.map(async d => ({name:d.name, lat:d.lat, lng:d.lng, files:(await Promise.all(d.prefixes.map(discover))).flat()})));
   return p.areaList = all.filter(a => a.files.length);
 }
 async function listPhotos(p){
@@ -647,7 +654,8 @@ function layoutGrid(){
 // Slim scrollbar for the photo area
 const scroller = $("scroller"), sbar = $("sbar"), sthumb = $("sthumb");
 let hideBar = 0;
-function fitTail(){   // extra space so even the last area can reach the top of the screen
+function fitTail(){   // every area is at least one screen tall, so each can fill the screen when it snaps to the top
+  scroller.style.setProperty("--page", scroller.clientHeight + "px");
   const areas = document.querySelectorAll("#grid .area"), last = areas[areas.length - 1];
   const need = areas.length > 1 ? scroller.clientHeight - last.offsetHeight - scroller.querySelector(".copy").offsetHeight : 0;
   $("tail").style.height = Math.max(0, need) + "px";
@@ -660,6 +668,49 @@ function tintTitle(){
   let now = 0;
   areas.forEach((a, i) => { if(a.getBoundingClientRect().top - top <= scroller.clientHeight * 0.25) now = i; });
   $("gallery").querySelector(".title").className = "title " + (areas[now].className.split(" ").find(c => c.startsWith("tone")) || "tone0");
+  updateMini(now);
+}
+// Small map at the top right: shows where the current area is within the place (Kyoto, Osaka, Minoh...)
+let miniDots = [];
+function buildMini(areas){
+  const svg = $("mini"), located = areas.length > 1 && areas.every(a => a.lat !== undefined);
+  svg.style.display = located ? "" : "none";
+  miniDots = [];
+  if(!located) return;
+  const pts = areas.map(a => draw(a.lng, a.lat, 134.45, 35.35, 1.65, 10, 10, 600, K));
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const spanX = Math.max(...xs) - Math.min(...xs), spanY = Math.max(...ys) - Math.min(...ys);
+  const w = Math.max(50, spanX * 4, spanY * 6), ht = w * 2 / 3;
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  svg.setAttribute("viewBox", [cx - w / 2, cy - ht / 2, w, ht].join(" "));
+  const land = document.querySelector("#map-jp > g.land.kan").cloneNode(true);
+  land.removeAttribute("clip-path"); land.removeAttribute("style"); land.classList.remove("kan");
+  svg.replaceChildren(land);
+  const ns = "http://www.w3.org/2000/svg";
+  pts.forEach(([x, y], i) => {
+    const dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("class", "dot"); dot.setAttribute("cx", x); dot.setAttribute("cy", y);
+    dot.style.strokeWidth = w * 0.014;
+    const name = document.createElementNS(ns, "text");
+    name.setAttribute("class", "dotname"); // name goes above its dot, or below it when another dot is in the way
+    const crowded = pts.some(([ox, oy], j) => j !== i && oy < y && y - oy < w * 0.16 && Math.abs(ox - x) < w * 0.35);
+    name.setAttribute("y", crowded ? y + w * 0.14 : y - w * 0.065);
+    name.style.fontSize = (w * 0.085) + "px"; name.style.strokeWidth = (w * 0.025) + "px";
+    const edge = (x - (cx - w / 2)) / w;   // keep the name inside the frame
+    name.setAttribute("x", edge > 0.7 ? x + w * 0.03 : edge < 0.3 ? x - w * 0.03 : x);
+    name.setAttribute("text-anchor", edge > 0.7 ? "end" : edge < 0.3 ? "start" : "middle");
+    name.textContent = areas[i].name;
+    svg.append(dot, name);
+    miniDots.push({dot, name, r: w * 0.04});
+  });
+  updateMini(0);
+}
+function updateMini(now){
+  miniDots.forEach((d, i) => {
+    d.dot.classList.toggle("on", i === now);
+    d.dot.setAttribute("r", i === now ? d.r : d.r * 0.75);
+    d.name.style.display = i === now ? "" : "none";
+  });
 }
 function syncBar(){
   fitTail();
@@ -834,6 +885,7 @@ async function show(){
   const areas = await listAreas(p);
   const files = areas.flatMap(a => a.files);
   const multi = areas.length > 1;
+  buildMini(areas);
   const areaOf = {};
   areas.forEach(a => a.files.forEach(f => areaOf[f] = a.name));
   if(location.hash.slice(1) !== p.id) return;   // you moved on while it was loading
