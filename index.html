@@ -197,7 +197,8 @@
   /* Places with several areas: a tinted section for each, and a heading that follows you down */
   .area{padding:0 16px 16px;background:var(--tone,var(--bg));scroll-snap-align:start;transition:background .3s}
   .area.solo{padding-top:8px;padding-bottom:0}
-  .area:not(.solo){min-height:var(--page,0px)}
+  .area:not(.solo){display:flex;flex-direction:column;min-height:var(--page,0px)}
+  .area .agrid{flex:none}
   .tone0{--tone:var(--bg)}.tone1{--tone:#e1f0d9}.tone2{--tone:#fbe8d0}.tone3{--tone:#e9e0f5}
   :root[data-theme="dark"] .tone1{--tone:#16291f}
   :root[data-theme="dark"] .tone2{--tone:#2b2118}
@@ -219,8 +220,7 @@
   :root[data-theme="dark"] #sbar:hover #sthumb,:root[data-theme="dark"] #sbar.drag #sthumb{background:rgba(255,255,255,.65)}
   .strip figure{position:relative}
   .strip figcaption{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:.9rem;white-space:nowrap;pointer-events:none}
-  #mini{flex:none;width:176px;height:117px;margin-left:auto;border-radius:10px;background:#cfe8f6;box-shadow:0 2px 8px rgba(0,0,0,.22);overflow:hidden}
-  @media (max-width:699px){#mini{width:120px;height:80px}}
+  #mini{position:absolute;top:10px;right:16px;z-index:6;border-radius:10px;background:#cfe8f6;box-shadow:0 2px 8px rgba(0,0,0,.22);overflow:hidden}
   #mini .land path{vector-effect:non-scaling-stroke;stroke-width:.7;fill:#e4f1d8;stroke:#8fae94}
   #mini .land path.visited{fill:#fcdcae}
   :root[data-theme="dark"] #mini .land path{fill:#2f5540;stroke:#86b296}
@@ -255,7 +255,8 @@
   <footer class="copy">&copy; <span id="year3"></span> Ng Yu Zhe</footer>
 </section>
 <section id="gallery" hidden>
-  <div class="title"><button id="back" aria-label="Back to map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg></button><h2 id="name"></h2><svg id="mini" role="img" aria-label="Where this area is" style="display:none"></svg></div>
+  <div class="title"><button id="back" aria-label="Back to map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg></button><h2 id="name"></h2></div>
+  <svg id="mini" role="img" aria-label="Where this area is" style="display:none"></svg>
   <div id="scrollwrap">
     <div id="scroller">
       <div id="grid"></div>
@@ -460,14 +461,19 @@ const exists = url => fetch(url, {method:"HEAD"}).then(r => r.ok).catch(() => ne
   test.src = url;
 }));
 const photoName = (prefix, n) => prefix + "-" + String(n).padStart(2, "0") + ".jpg";
-// Photos named prefix-01.jpg, prefix-02.jpg ... found ten numbers at a time until a whole group is empty
+// Photos named prefix-01.jpg, prefix-02.jpg ... (or Prefix-01.jpg with a capital letter), found ten numbers
+// at a time until a whole group is empty
+const nameFor = async (prefix, n) => {
+  const lower = photoName(prefix, n), capital = photoName(prefix.charAt(0).toUpperCase() + prefix.slice(1), n);
+  const [a, b] = await Promise.all([exists("photos/" + lower), exists("photos/" + capital)]);
+  return a ? lower : b ? capital : null;
+};
 async function discover(prefix){
   const names = [];
   for(let start = 1; start < 1000; start += 10){
-    const group = Array.from({length:10}, (_, i) => photoName(prefix, start + i));
-    const hits = await Promise.all(group.map(name => exists("photos/" + name)));
-    group.forEach((name, i) => { if(hits[i]) names.push(name); });
-    if(!hits.some(Boolean)) break;
+    const found = await Promise.all(Array.from({length:10}, (_, i) => nameFor(prefix, start + i)));
+    found.forEach(name => { if(name) names.push(name); });
+    if(!found.some(Boolean)) break;
   }
   return names;
 }
@@ -485,7 +491,7 @@ async function listPhotos(p){
 // Quick check for the map pins: is at least one of the first five photos there?
 const hasPhoto = async p => {
   for(const prefix of p.photos){
-    const hits = await Promise.all([1,2,3,4,5].map(n => exists("photos/" + photoName(prefix, n))));
+    const hits = await Promise.all([1,2,3,4,5].map(n => nameFor(prefix, n)));
     if(hits.some(Boolean)) return true;
   }
   return false;
@@ -653,6 +659,7 @@ function layoutGrid(){
 }
 // Slim scrollbar for the photo area
 const scroller = $("scroller"), sbar = $("sbar"), sthumb = $("sthumb");
+const copyFooter = scroller.querySelector(".copy");
 let hideBar = 0;
 function fitTail(){   // every area is at least one screen tall, so each can fill the screen when it snaps to the top
   scroller.style.setProperty("--page", scroller.clientHeight + "px");
@@ -727,7 +734,18 @@ function updateMini(now){
     d.name.style.display = i === now ? "" : "none";
   });
 }
+// The mini-map is as tall as the title row and the subheading row together
+function sizeMini(){
+  const mini = $("mini");
+  if(mini.style.display === "none") return;
+  const head = document.querySelector("#grid .areahead");
+  const total = $("gallery").querySelector(".title").offsetHeight + (head ? head.offsetHeight : 0) - 20;
+  const h = Math.max(60, Math.min(total, Math.min(240, $("gallery").clientWidth * 0.42) / 1.5));
+  mini.style.height = h + "px";
+  mini.style.width = (h * 1.5) + "px";
+}
 function syncBar(){
+  sizeMini();
   fitTail();
   tintTitle();
   const range = scroller.scrollHeight - scroller.clientHeight;
@@ -895,6 +913,7 @@ async function show(){
   $("name").textContent = p.name;
   $("viewer").hidden = true;
   $("strip").replaceChildren();
+  scroller.append(copyFooter);   // keep the footer safe while the areas are rebuilt
   $("grid").replaceChildren();
   $("grid").textContent = "Loading photos…";
   const areas = await listAreas(p);
@@ -962,6 +981,7 @@ async function show(){
     section.append(collage);
     return section;
   }));
+  if(multi) $("grid").lastElementChild.append(copyFooter); else scroller.append(copyFooter);   // footer takes the last area's colour
   $("year").textContent = new Date().getFullYear();
   layoutGrid();
 }
