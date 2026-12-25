@@ -210,6 +210,7 @@
   #scrollwrap{position:relative;flex:1;min-height:0}
   #scroller{height:100%;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:none;scroll-snap-type:y mandatory;overscroll-behavior:contain}
   #scroller::-webkit-scrollbar{display:none}
+  #scroller.one-area{scroll-snap-type:none}
   #grid,#tail,#scroller .copy{flex:none}
   #sbar{position:absolute;top:6px;bottom:6px;right:3px;width:10px;z-index:5;opacity:0;transition:opacity .3s}
   #sbar.on,#sbar.drag{opacity:1}
@@ -454,7 +455,8 @@ async function rotate(c){
 renderCards();
 
 // Ask only whether a photo exists (HEAD), without downloading it
-const exists = url => fetch(url, {method:"HEAD"}).then(r => r.ok).catch(() => new Promise(done => {
+// A file only counts if it is really there and isn't a tiny empty or broken upload
+const exists = url => fetch(url, {method:"HEAD"}).then(r => r.ok && (Number(r.headers.get("content-length")) || 1e9) > 1000).catch(() => new Promise(done => {
   const test = new Image();   // fallback for opening the file straight from your computer
   test.onload = () => done(true);
   test.onerror = () => done(false);
@@ -920,6 +922,7 @@ async function show(){
   const files = areas.flatMap(a => a.files);
   const multi = areas.length > 1;
   buildMini(areas);
+  scroller.classList.toggle("one-area", !multi);   // snapping is only for pages with several areas
   const areaOf = {};
   areas.forEach(a => a.files.forEach(f => areaOf[f] = a.name));
   if(location.hash.slice(1) !== p.id) return;   // you moved on while it was loading
