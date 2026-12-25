@@ -219,8 +219,8 @@
   :root[data-theme="dark"] #sbar:hover #sthumb,:root[data-theme="dark"] #sbar.drag #sthumb{background:rgba(255,255,255,.65)}
   .strip figure{position:relative}
   .strip figcaption{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:.9rem;white-space:nowrap;pointer-events:none}
-  #mini{flex:none;width:130px;height:86px;margin-left:auto;border-radius:10px;background:#cfe8f6;box-shadow:0 2px 8px rgba(0,0,0,.22);overflow:hidden}
-  @media (max-width:699px){#mini{width:92px;height:61px}}
+  #mini{flex:none;width:176px;height:117px;margin-left:auto;border-radius:10px;background:#cfe8f6;box-shadow:0 2px 8px rgba(0,0,0,.22);overflow:hidden}
+  @media (max-width:699px){#mini{width:120px;height:80px}}
   #mini .land path{vector-effect:non-scaling-stroke;stroke-width:.7;fill:#e4f1d8;stroke:#8fae94}
   #mini .land path.visited{fill:#fcdcae}
   :root[data-theme="dark"] #mini .land path{fill:#2f5540;stroke:#86b296}
@@ -695,11 +695,26 @@ function buildMini(areas){
     name.setAttribute("class", "dotname"); // name goes above its dot, or below it when another dot is in the way
     const crowded = pts.some(([ox, oy], j) => j !== i && oy < y && y - oy < w * 0.16 && Math.abs(ox - x) < w * 0.35);
     name.setAttribute("y", crowded ? y + w * 0.14 : y - w * 0.065);
-    name.style.fontSize = (w * 0.085) + "px"; name.style.strokeWidth = (w * 0.025) + "px";
-    const edge = (x - (cx - w / 2)) / w;   // keep the name inside the frame
-    name.setAttribute("x", edge > 0.7 ? x + w * 0.03 : edge < 0.3 ? x - w * 0.03 : x);
-    name.setAttribute("text-anchor", edge > 0.7 ? "end" : edge < 0.3 ? "start" : "middle");
+    const fs = w * 0.085;
+    name.style.fontSize = fs + "px"; name.style.strokeWidth = (w * 0.025) + "px";
     name.textContent = areas[i].name;
+    // Try the name above, below, to the right and to the left of its dot; use the first spot
+    // that stays inside the frame and doesn't cover another dot
+    const wide = areas[i].name.length * fs * 0.6, left = cx - w / 2, top = cy - ht / 2, pad = w * 0.03;
+    const spots = [
+      {x: x, y: y - w * 0.065, anchor: "middle", box: [x - wide / 2, y - w * 0.065 - fs, wide, fs]},
+      {x: x, y: y + w * 0.12, anchor: "middle", box: [x - wide / 2, y + w * 0.12 - fs, wide, fs]},
+      {x: x + w * 0.05, y: y + fs * 0.35, anchor: "start", box: [x + w * 0.05, y - fs * 0.65, wide, fs]},
+      {x: x - w * 0.05, y: y + fs * 0.35, anchor: "end", box: [x - w * 0.05 - wide, y - fs * 0.65, wide, fs]}
+    ];
+    const clear = s => {
+      const [bx, by, bw, bh] = s.box;
+      const inside = bx >= left + pad && bx + bw <= left + w - pad && by >= top + pad && by + bh <= top + ht - pad;
+      const hitsDot = pts.some(([ox, oy], j) => j !== i && ox > bx - pad && ox < bx + bw + pad && oy > by - pad && oy < by + bh + pad);
+      return inside && !hitsDot;
+    };
+    const spot = spots.find(clear) || spots[0];
+    name.setAttribute("x", spot.x); name.setAttribute("y", spot.y); name.setAttribute("text-anchor", spot.anchor);
     svg.append(dot, name);
     miniDots.push({dot, name, r: w * 0.04});
   });
